@@ -1,0 +1,80 @@
+% Filled report. Replace Full Name and Matriculation Number before submitting.
+\documentclass[a4paper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\definecolor{headingblue}{HTML}{174778}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={MH6832 Assignment 1: Portfolio optimization in a binomial market (Report)}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\sectiontitle}[1]{\par\addvspace{7pt}{\large\bfseries #1}\par\nobreak}
+\newcommand{\plotresult}[2]{%
+  \par\IfFileExists{#1}{%
+    \begin{center}
+      \includegraphics[width=.86\linewidth,height=.17\textheight,keepaspectratio]{#1}%
+    \end{center}%
+  }{[Insert figure]\enspace}#2\par}
+\begin{document}
+\begin{center}
+  {\large\bfseries [MH6832] Reinforcement Learning for Finance}\par
+  {\Large\bfseries\color{headingblue}Assignment 1: Portfolio optimization in a binomial market}\par
+  Individual assignment report
+\end{center}
+
+\textbf{Full name}\quad {Wang Zihang}\hfill
+\textbf{Matriculation number}\quad {G2505277L}
+
+\sectiontitle{Market and wealth grid}
+I used $d=10$ independent weekly binomial stocks with random but fixed-seed parameters. The seed is 6832, so the experiment is reproducible. The parameters are
+\[
+\begin{aligned}
+r^+&=(1.0275,1.0079,0.9516,0.9339,0.8893,0.8284,0.7475,0.6911,0.6775,0.6408),\\
+r^-&=(-0.0772,-0.0766,-0.0564,-0.0558,-0.0541,-0.0492,-0.0484,-0.0452,-0.0411,-0.0317),\\
+p&=(0.1132,0.1238,0.1247,0.1508,0.1591,0.1688,0.1690,0.1873,0.1925,0.1981).
+\end{aligned}
+\]
+The common grid is $L=60$, $x_0=100$, $H=140$, with states $60,62,\ldots,138$. I used $\alpha=0.02$ and $\gamma=0.97$. The finite long-only menu has 32 nonzero portfolios formed from conservative, balanced, growth, and concentrated weights at total investments $10,20,\ldots,140$, with feasibility $b(a)\le x$. At $x_0$, the growth/concentrated portfolios have higher expected return and higher variance than the conservative/balanced portfolios, giving a clear mean--variance trade-off. The upper exit is reachable because large positive binomial shocks under high-investment portfolios can push $Y_{t+1}\ge 140$ from $x_0$ with positive probability.
+
+\sectiontitle{Task 1. Value iteration}
+\plotresult{ass1/outputs/figure1_value_iteration.png}{\textbf{Figure 1.} $v_k(x_0)$ versus sweep $k$. Final value at $x_0$: $30.387811$. Selected greedy portfolio: total investment $60$, equally invested in the 10 stocks, i.e. $(6,\ldots,6)$.}
+The iteration started from $v_0=0$ and used the known market law by direct enumeration of all $2^{10}$ return outcomes. Terminal values were kept at zero. The stopping tolerance was $\eta=10^{-8}$; convergence occurred after 601 sweeps with final max-norm change $9.938\times 10^{-9}$.
+
+\sectiontitle{Task 2. Policy iteration}
+\plotresult{ass1/outputs/figure2_policy_iteration.png}{\textbf{Figure 2.} $v_{\pi_j}(x_0)$ versus policy round $j$.}
+\textbf{Table 1.} Portfolio choices at selected wealth levels.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Wealth & Initial portfolio & After first improvement & Final portfolio\\
+\midrule
+$60$ & $10$ in S6--S10 & $60$ in S6--S10 & $60$ equally in S1--S10\\
+$100$ & $10$ in S6--S10 & $80$ equally in S1--S10 & $60$ equally in S1--S10\\
+$138$ & $10$ in S6--S10 & $(78,42)$ in S1,S2 & $(78,42)$ in S1,S2\\
+\bottomrule
+\end{tabular}
+\end{center}
+The initial deterministic policy chose the first feasible portfolio, $10$ invested equally in S6--S10. Each policy evaluation solved the finite linear Bellman equations exactly, followed by greedy improvement using the known transition law. Ties retained the current portfolio. Policy iteration converged in 6 rounds, with $v_\pi(x_0)=30.387812$, differing from the value-iteration benchmark by $3.202\times 10^{-7}$, which is within the numerical accuracy.
+
+\sectiontitle{Task 3. First-visit Monte Carlo control}
+I trained three first-visit MC policies: one exploring-starts run and two on-policy $\varepsilon$-greedy runs with $\varepsilon=0.05$ and $\varepsilon=0.15$. Seeds were 7, 11, and 13, respectively. Exploring starts sampled $(X_0,A_0)$ uniformly over feasible state-action pairs and used the greedy policy after each update. The two $\varepsilon$-greedy runs started from $x_0$ and followed the current $\varepsilon$-greedy policy. All runs used checkpoints $n=50,200,1000,5000,10000$ and kept the previous policy at unvisited states.
+\plotresult{ass1/outputs/figure3_mc_control.png}{\textbf{Figure 3.} Optimality gap $v^*(x_0)-v_{\pi_n}(x_0)$ after $n$ training episodes. First-to-last greedy portfolios at $x_0$: exploring starts changed from $100$ in S6--S10 to $60$ equally in S1--S10; $\varepsilon=0.05$ changed from $80$ in S6--S10 to $20$ equally in S6--S10; $\varepsilon=0.15$ changed from $40$ in S1--S5 to $(13,7)$ in S1,S2.}
+The final gaps were $2.939964$ for exploring starts, $4.115196$ for $\varepsilon=0.05$, and $8.017134$ for $\varepsilon=0.15$. More training reduced the gaps, while larger exploration improved coverage but left more probability on exploratory actions in the evaluated stochastic policy.
+
+\textbf{Table 2.} Exit outcomes from $x_0$ ($N=2000$ fresh episodes per final policy).
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & Fraction $Y_\tau<L$ & Fraction $Y_\tau\ge H$ & Mean $\tau$ (weeks)\\
+\midrule
+Greedy after exploring starts & 0.8725 & 0.1275 & 33.00\\
+$\varepsilon$-greedy ($\varepsilon=0.05$) & 0.8485 & 0.1515 & 32.26\\
+\bottomrule
+\end{tabular}
+\end{center}
+The $\varepsilon=0.05$ final policy places more exploration mass on alternative feasible portfolios, increasing the upper-exit fraction but slightly shortening the average episode. The exploring-starts greedy policy more often selects the balanced $60$-investment portfolio at $x_0$, which gives a somewhat lower upper-exit frequency and a longer mean time to exit.
+
+\sectiontitle{Remark}
+None.
+\end{document}
