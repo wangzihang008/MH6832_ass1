@@ -1,100 +1,60 @@
 # MH6832 Assignment 1
 
-This repository contains a self-contained Python solution for the three numerical tasks in the assignment:
+Portfolio optimization in a ten-stock binomial market with a finite wealth grid and portfolio menu. All three tasks use the same market, feasible portfolios, rewards, and exit rules.
 
-1. Value iteration
-2. Policy iteration
-3. First-visit Monte Carlo control
+| Task | What it does | Outputs |
+| --- | --- | --- |
+| [1. Value iteration](task1.py) | Starts at zero and applies the Bellman optimality update under the known market law until the max-norm change is at most `1e-8`. | [Figure 1](outputs/figure1_value_iteration.png) |
+| [2. Policy iteration](task2.py) | Solves the Bellman equations for the current policy and improves it greedily until the policy is stable. Its converged value is the numerical benchmark. | [Figure 2](outputs/figure2_policy_iteration.png), [Table 1](outputs/table1_policy_portfolios.csv) |
+| [3. First-visit Monte Carlo control](task3.py) | Learns one exploring-starts policy and two on-policy epsilon-greedy policies from sampled episodes. Evaluates frozen policies under the known law and simulates fresh exit episodes for Table 2. | [Figure 3](outputs/figure3_mc_control.png), [Table 2](outputs/table2_mc_policy_tests.csv), [checkpoint CSV](outputs/table3_mc_checkpoints.csv) |
 
-The script defines one binomial market, one wealth grid, and one finite portfolio menu, then uses the same setup for all three tasks.
+## Setup and run
 
-## Files
+The reported results were reproduced with Python 3.13.2, NumPy 2.2.3, and Matplotlib 3.10.8. From the repository root, run the commands for your operating system.
 
-- `solution.py` - main implementation and experiment runner.
-- `solution_report.md` - generated summary of numerical choices and results.
-- `outputs/` - generated figures and CSV tables.
+Windows PowerShell
 
-## Requirements
-
-Use Python 3.10 or newer. The code was run with Python 3.13.
-
-Python packages:
-
-```bash
-pip install numpy matplotlib
-```
-
-If you prefer a virtual environment:
-
-```bash
+```powershell
 python -m venv .venv
-.venv\Scripts\activate
-pip install numpy matplotlib
+.\.venv\Scripts\python.exe -m pip install numpy==2.2.3 matplotlib==3.10.8
+.\.venv\Scripts\python.exe task1.py
+.\.venv\Scripts\python.exe task2.py
+.\.venv\Scripts\python.exe task3.py
 ```
 
-On macOS/Linux, activate the environment with:
+macOS or Linux
 
 ```bash
-source .venv/bin/activate
+python3 -m venv .venv
+./.venv/bin/python -m pip install numpy==2.2.3 matplotlib==3.10.8
+./.venv/bin/python task1.py
+./.venv/bin/python task2.py
+./.venv/bin/python task3.py
 ```
 
-## How to Run
+Run any of the three scripts on its own. Each creates `outputs/` if needed and writes its own figures and CSVs. Keep the three scripts together in the repository. Task 1 defines the shared market model. Task 2 imports its value-iteration function to verify agreement. Task 3 computes the policy-iteration benchmark and the value-iteration policy for the [episode-length plot](outputs/figure_episode_lengths.png) in memory, so it needs no figures or CSVs from Tasks 1 and 2.
 
-From the project directory, run:
+In PyCharm, use a Python run configuration for the task script you want to run and set the working directory to the repository root.
 
-```bash
-python solution.py
-```
-
-The run takes about 1-2 minutes on a normal laptop. When it finishes, the terminal should print lines similar to:
+## Check the results
 
 ```text
 VI sweeps: 601, v*(x0)=30.459248
 PI rounds: 5, v_pi(x0)=30.459249
-Outputs written to solution_report.md and outputs/
+Max VI/PI value difference: 3.177e-07
+Greedy actions agree at 40/40 states
+PI benchmark at x0: 30.459249
+exploring starts final gap: 0.447157
+epsilon=0.05 final gap: 2.519413
+epsilon=0.15 final gap: 4.209323
 ```
 
-## Generated Outputs
+Both dynamic programming methods select an investment of 80 split equally across the ten stocks at the initial wealth of 100. Task 3 trains for 10,000 episodes per run. Its seeds are 7 (exploring starts), 11 (epsilon 0.05), and 13 (epsilon 0.15). The final optimality gaps in that order are 0.447157, 2.519413, and 4.209323. Table 2 uses 2,000 fresh episodes per policy with seed 101. Each simulated episode runs to a wealth-boundary exit, so runtime varies with episode lengths and hardware.
 
-Running `solution.py` creates or overwrites:
+## Report
 
-- `solution_report.md`
-- `outputs/figure1_value_iteration.png`
-- `outputs/figure2_policy_iteration.png`
-- `outputs/figure3_mc_control.png`
-- `outputs/figure_episode_lengths.png`
-- `outputs/table1_policy_portfolios.csv`
-- `outputs/table2_mc_policy_tests.csv`
-- `outputs/table3_mc_checkpoints.csv`
-
-## Reproducibility
-
-The Monte Carlo experiments use fixed random seeds inside `solution.py`, so repeated runs should produce the same results on the same package versions.
-
-The main numerical settings are defined near the top of `solution.py`:
-
-- `build_market()` defines the 10-stock binomial market.
-- `build_actions()` defines the finite portfolio menu.
-- `build_model()` defines the wealth grid, utility parameter, discount factor, and starting wealth.
-
-## Troubleshooting
-
-If Python cannot import `numpy` or `matplotlib`, install the dependencies:
+The [report PDF](MH6832_Report_Filled.pdf) uses the supplied LaTeX template. To rebuild it from `MH6832_Report_Filled.tex` and the generated figures, run Tectonic from the repository root.
 
 ```bash
-pip install numpy matplotlib
+tectonic MH6832_Report_Filled.tex
 ```
-
-If `python` points to the wrong interpreter, try:
-
-```bash
-py solution.py
-```
-
-on Windows, or:
-
-```bash
-python3 solution.py
-```
-
-on macOS/Linux.
